@@ -1,0 +1,7 @@
+# OGR/GDAL Python bindings
+# Install via OSGeo4W on Windows, or: pip install GDAL
+# The GDAL version must match your system GDAL installation.
+GDAL
+
+# PostgreSQL driver for datasprint schema output
+psycopg2-binary
