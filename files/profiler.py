@@ -177,9 +177,27 @@ def run_profiler(inventory_file: str = None):
     processed = 0
     errors = 0
 
+    RECONNECT_EVERY = 500   # refresh connection to avoid session bloat
+    VACUUM_EVERY    = 500   # keep dead-tuple count manageable
+
     for i, entry in enumerate(entries):
         if i % 100 == 0:
             logger.info(f"Progress: {i}/{len(entries)} ({i * 100 // len(entries)}%)")
+
+        # Periodic maintenance ---------------------------------------------------
+        if i > 0 and i % RECONNECT_EVERY == 0:
+            conn.close()
+            conn = db.get_connection()
+            logger.info(f"Reconnected to database at record {i}")
+
+        if i > 0 and i % VACUUM_EVERY == 0:
+            conn.autocommit = True
+            with conn.cursor() as cur:
+                cur.execute("VACUUM ANALYZE datasprint.shp_field")
+                cur.execute("VACUUM ANALYZE datasprint.shp_geom_hash")
+            conn.autocommit = False
+            logger.info(f"VACUUM ANALYZE run at record {i}")
+        # ------------------------------------------------------------------------
 
         profile = profile_shapefile(entry["unc_path"])
         profile["owner"] = entry["owner"]

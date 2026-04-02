@@ -9,6 +9,7 @@ schema instead of CSV/JSON files.
 import psycopg2
 import psycopg2.extras
 import config
+from utils import fix_surrogates
 
 # ---------------------------------------------------------------------------
 # DDL
@@ -158,6 +159,10 @@ def upsert_profile(conn, profile: dict) -> int:
     """
     path_tags = profile.get("path_tags", {})
 
+    def _s(val):
+        """Sanitize a string value, fixing surrogate-escaped bytes from OGR."""
+        return fix_surrogates(val) if isinstance(val, str) else val
+
     with conn.cursor() as cur:
         cur.execute(
             """
@@ -200,24 +205,24 @@ def upsert_profile(conn, profile: dict) -> int:
             RETURNING id
             """,
             {
-                "owner":              profile.get("owner"),
-                "linux_path":         profile.get("linux_path", ""),
-                "unc_path":           profile.get("unc_path", ""),
+                "owner":              _s(profile.get("owner")),
+                "linux_path":         _s(profile.get("linux_path", "")),
+                "unc_path":           _s(profile.get("unc_path", "")),
                 "accessible":         profile.get("accessible", False),
-                "error":              profile.get("error"),
-                "filename":           profile.get("filename", ""),
-                "geometry_type":      profile.get("geometry_type"),
+                "error":              _s(profile.get("error")),
+                "filename":           _s(profile.get("filename", "")),
+                "geometry_type":      _s(profile.get("geometry_type")),
                 "feature_count":      profile.get("feature_count"),
                 "epsg":               profile.get("epsg"),
-                "crs_name":           profile.get("crs_name"),
-                "crs_wkt":            profile.get("crs_wkt"),
-                "crs_proj4":          profile.get("crs_proj4"),
+                "crs_name":           _s(profile.get("crs_name")),
+                "crs_wkt":            _s(profile.get("crs_wkt")),
+                "crs_proj4":          _s(profile.get("crs_proj4")),
                 "extent_minx":        profile.get("extent_minx"),
                 "extent_miny":        profile.get("extent_miny"),
                 "extent_maxx":        profile.get("extent_maxx"),
                 "extent_maxy":        profile.get("extent_maxy"),
                 "field_count":        profile.get("field_count"),
-                "schema_fingerprint": profile.get("schema_fingerprint"),
+                "schema_fingerprint": _s(profile.get("schema_fingerprint")),
                 "inferred_themes":    path_tags.get("inferred_themes", []),
                 "garbage_flags":      path_tags.get("garbage_flags_from_path", []),
             },
@@ -241,13 +246,13 @@ def upsert_profile(conn, profile: dict) -> int:
             field_rows = [
                 (
                     profile_id,
-                    f["name"],
-                    f["type"],
+                    _s(f["name"]),
+                    _s(f["type"]),
                     f.get("width"),
                     f.get("precision"),
                     field_samples.get(f["name"], {}).get("distinct_count"),
                     field_samples.get(f["name"], {}).get("scanned_features"),
-                    field_samples.get(f["name"], {}).get("sample_values", []),
+                    [fix_surrogates(v) for v in field_samples.get(f["name"], {}).get("sample_values", [])],
                 )
                 for f in fields
             ]

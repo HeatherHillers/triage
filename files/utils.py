@@ -86,6 +86,21 @@ def hash_wkt(wkt: str) -> str:
     return hashlib.md5(wkt.encode("utf-8")).hexdigest()[:12]
 
 
+def fix_surrogates(s: str) -> str:
+    """
+    Re-decode a string that contains surrogate-escaped bytes (e.g. \udcc4)
+    as Latin-1 so it becomes valid UTF-8 for Postgres.
+
+    OGR returns DBF field values via surrogateescape when the DBF is not
+    encoded in UTF-8 (e.g. Windows-1252 / Latin-1 files with umlauts).
+    """
+    try:
+        raw = s.encode("utf-8", "surrogateescape")
+        return raw.decode("latin-1")
+    except Exception:
+        return s.encode("utf-8", "replace").decode("utf-8")
+
+
 def parse_path_tags(filepath: str) -> dict:
     """
     Extract meaningful tags from a file path.
