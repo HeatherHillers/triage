@@ -1,0 +1,19 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Shapefile Profiler",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "console": "integratedTerminal",
+            "python": "C:\\OSGeo4W64\\apps\\Python312\\python.exe",
+            "env":{
+                "GDAL_DATA": "C:\\OSGeo4W64\\share\\gdal",
+                "PROJ_LIB": "C:\\OSGeo4W64\\share\\proj",
+                "PATH": "C:\\OSGeo4W64\\bin;C:\\OSGeo4W64\\apps\\Python312\\Scripts;${env:PATH}"
+
+            }
+        }
+    ]
+}
